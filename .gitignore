@@ -1,0 +1,24 @@
+# Build output
+bin/
+obj/
+artifacts/
+publish/
+TestResults/
+
+# IDE / user state
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.rsuser
+*.DotSettings.user
+
+# Probe output (contains machine-specific sensor dumps)
+probe-log.txt
+
+# Misc
+*.log
+*.tmp
+Thumbs.db
+.DS_Store
