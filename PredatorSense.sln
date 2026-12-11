@@ -1,0 +1,52 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{EE0B37BA-FF90-4319-B7B3-FAAF2090C85F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PredatorSense.Core", "src\PredatorSense.Core\PredatorSense.Core.csproj", "{16AD5CAF-63A5-4E9A-8031-30E5946AE4C3}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{BAB45EB2-774A-49BB-8E2E-1AB5BC0ACB0B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WmiProbe", "tools\WmiProbe\WmiProbe.csproj", "{830A6FF6-A2E0-4D8C-BA17-410A8D06AE83}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{26BA50B6-B0AB-4B3A-A7AC-78E63FF30B9A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PredatorSense.Core.Tests", "tests\PredatorSense.Core.Tests\PredatorSense.Core.Tests.csproj", "{FEBB729F-A2AE-447B-A0B3-8A7E4AC3F125}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PredatorSense.App", "src\PredatorSense.App\PredatorSense.App.csproj", "{29110022-6888-468E-9CF6-651E02656C3D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{16AD5CAF-63A5-4E9A-8031-30E5946AE4C3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{16AD5CAF-63A5-4E9A-8031-30E5946AE4C3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{16AD5CAF-63A5-4E9A-8031-30E5946AE4C3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{16AD5CAF-63A5-4E9A-8031-30E5946AE4C3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{830A6FF6-A2E0-4D8C-BA17-410A8D06AE83}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{830A6FF6-A2E0-4D8C-BA17-410A8D06AE83}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{830A6FF6-A2E0-4D8C-BA17-410A8D06AE83}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{830A6FF6-A2E0-4D8C-BA17-410A8D06AE83}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FEBB729F-A2AE-447B-A0B3-8A7E4AC3F125}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FEBB729F-A2AE-447B-A0B3-8A7E4AC3F125}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FEBB729F-A2AE-447B-A0B3-8A7E4AC3F125}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FEBB729F-A2AE-447B-A0B3-8A7E4AC3F125}.Release|Any CPU.Build.0 = Release|Any CPU
+		{29110022-6888-468E-9CF6-651E02656C3D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{29110022-6888-468E-9CF6-651E02656C3D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{29110022-6888-468E-9CF6-651E02656C3D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{29110022-6888-468E-9CF6-651E02656C3D}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{16AD5CAF-63A5-4E9A-8031-30E5946AE4C3} = {EE0B37BA-FF90-4319-B7B3-FAAF2090C85F}
+		{830A6FF6-A2E0-4D8C-BA17-410A8D06AE83} = {BAB45EB2-774A-49BB-8E2E-1AB5BC0ACB0B}
+		{FEBB729F-A2AE-447B-A0B3-8A7E4AC3F125} = {26BA50B6-B0AB-4B3A-A7AC-78E63FF30B9A}
+		{29110022-6888-468E-9CF6-651E02656C3D} = {EE0B37BA-FF90-4319-B7B3-FAAF2090C85F}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,3 @@
+C:\Users\bibha\Documents\Code\PredatorSense\publish\PredatorSenseFanControl.pdb
+C:\Users\bibha\Documents\Code\PredatorSense\publish\PredatorSense.Core.pdb
+C:\Users\bibha\Documents\Code\PredatorSense\publish\PredatorSenseFanControl.exe

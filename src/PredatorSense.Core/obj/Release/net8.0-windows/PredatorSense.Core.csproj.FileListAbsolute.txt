@@ -1,0 +1,10 @@
+C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.Core\bin\Release\net8.0-windows\PredatorSense.Core.deps.json
+C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.Core\bin\Release\net8.0-windows\PredatorSense.Core.dll
+C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.Core\obj\Release\net8.0-windows\PredatorSense.Core.csproj.AssemblyReference.cache
+C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.Core\obj\Release\net8.0-windows\PredatorSense.Core.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.Core\obj\Release\net8.0-windows\PredatorSense.Core.AssemblyInfoInputs.cache
+C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.Core\obj\Release\net8.0-windows\PredatorSense.Core.AssemblyInfo.cs
+C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.Core\obj\Release\net8.0-windows\PredatorSense.Core.csproj.CoreCompileInputs.cache
+C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.Core\obj\Release\net8.0-windows\PredatorSense.Core.dll
+C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.Core\obj\Release\net8.0-windows\refint\PredatorSense.Core.dll
+C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.Core\obj\Release\net8.0-windows\ref\PredatorSense.Core.dll

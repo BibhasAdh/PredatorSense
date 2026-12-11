@@ -1,0 +1,95 @@
+WmiProbe  2026-12-11 19:15:56  mode=WRITE-TEST
+--- sample 1 @ 19:15:56 ---
+  cmd=0x01 CpuTemp     in=0x0101 out=0x0000000000003800 value=56
+  cmd=0x01 CpuFanRpm   in=0x0201 out=0x00000000000B7C00 value=2940
+  cmd=0x01 SystemTemp  in=0x0301 out=0x0000000000002600 value=38
+  cmd=0x01 GpuFanRpm   in=0x0601 out=0x0000000000000000 value=0
+  cmd=0x01 GpuTemp     in=0x0A01 out=0x0000000000002200 value=34
+  cmd=0x02 CpuTemp     in=0x0102 out=0x0000010000000000 status!=0
+  cmd=0x02 CpuFanRpm   in=0x0202 out=0x0000010000000000 status!=0
+  cmd=0x02 SystemTemp  in=0x0302 out=0x0000010000000000 status!=0
+  cmd=0x02 GpuFanRpm   in=0x0602 out=0x0000010000000000 status!=0
+  cmd=0x02 GpuTemp     in=0x0A02 out=0x0000010000000000 status!=0
+--- sample 2 @ 19:15:57 ---
+  cmd=0x01 CpuTemp     in=0x0101 out=0x0000000000003800 value=56
+  cmd=0x01 CpuFanRpm   in=0x0201 out=0x00000000000B7C00 value=2940
+  cmd=0x01 SystemTemp  in=0x0301 out=0x0000000000002600 value=38
+  cmd=0x01 GpuFanRpm   in=0x0601 out=0x0000000000000000 value=0
+  cmd=0x01 GpuTemp     in=0x0A01 out=0x0000000000002200 value=34
+  cmd=0x02 CpuTemp     in=0x0102 out=0x0000010000000000 status!=0
+  cmd=0x02 CpuFanRpm   in=0x0202 out=0x0000010000000000 status!=0
+  cmd=0x02 SystemTemp  in=0x0302 out=0x0000010000000000 status!=0
+  cmd=0x02 GpuFanRpm   in=0x0602 out=0x0000010000000000 status!=0
+  cmd=0x02 GpuTemp     in=0x0A02 out=0x0000010000000000 status!=0
+--- sample 3 @ 19:15:58 ---
+  cmd=0x01 CpuTemp     in=0x0101 out=0x0000000000003800 value=56
+  cmd=0x01 CpuFanRpm   in=0x0201 out=0x00000000000B4000 value=2880
+  cmd=0x01 SystemTemp  in=0x0301 out=0x0000000000002600 value=38
+  cmd=0x01 GpuFanRpm   in=0x0601 out=0x0000000000000000 value=0
+  cmd=0x01 GpuTemp     in=0x0A01 out=0x0000000000002200 value=34
+  cmd=0x02 CpuTemp     in=0x0102 out=0x0000010000000000 status!=0
+  cmd=0x02 CpuFanRpm   in=0x0202 out=0x0000010000000000 status!=0
+  cmd=0x02 SystemTemp  in=0x0302 out=0x0000010000000000 status!=0
+  cmd=0x02 GpuFanRpm   in=0x0602 out=0x0000010000000000 status!=0
+  cmd=0x02 GpuTemp     in=0x0A02 out=0x0000010000000000 status!=0
+--- fan behaviour / speed getters ---
+  GetGamingFanBehavior(1) = 0x0000000000000100
+  GetGamingFanSpeed(1)    = 0x0000000000005000
+  GetGamingFanBehavior(4) = 0x0000000000000001
+  GetGamingFanSpeed(4)    = 0x0000000000005000
+  GetGamingFanBehavior(8) = 0x0000000000000000
+  GetGamingFanSpeed(8)    = 0x0000000000000001
+  GetGamingFanBehavior(9) = 0x0000000000000100
+  GetGamingFanSpeed(9)    = 0x0000000000000001
+--- misc getters (informational) ---
+  GetGamingFanTable(0)    = 0x0000000000000100
+  GetGamingFanTable(1)    = 0x0000000000000100
+  GetGamingFanTable(2)    = 0x0000000000000100
+  GetGamingProfile(0)     = 0x0000000000000000
+  GetGamingMiscSetting(0) = 0x0000000000000002
+  GetGamingProfile(1)     = 0x0000000000000002
+  GetGamingMiscSetting(1) = 0x0000000000000000
+  GetGamingProfile(B)     = 0x0000000000000002
+  GetGamingMiscSetting(B) = 0x0000000000000002
+
+WRITE TEST: fans will change speed. Ctrl+C at any time restores AUTO.
+Step 1: CPU+GPU -> MAX for 10 s (fans should get loud)
+  SetGamingFanBehavior Cpu Max in=0x20001 -> 0x0000000000000000
+  SetGamingFanBehavior Gpu Max in=0x800008 -> 0x0000000000000000
+  [max] CPU 56°C 2880 rpm | GPU 34°C 0 rpm | modes cpu=Max gpu=Max (0x8200)
+  [max] CPU 56°C 5940 rpm | GPU 34°C 4800 rpm | modes cpu=Max gpu=Max (0x8200)
+  [max] CPU 57°C 5940 rpm | GPU 34°C 4860 rpm | modes cpu=Max gpu=Max (0x8200)
+  [max] CPU 57°C 6000 rpm | GPU 33°C 4920 rpm | modes cpu=Max gpu=Max (0x8200)
+  [max] CPU 57°C 6000 rpm | GPU 33°C 4920 rpm | modes cpu=Max gpu=Max (0x8200)
+Restoring both fans to AUTO...
+  SetGamingFanBehavior Cpu Auto in=0x10001 -> 0x0000000000000000
+  SetGamingFanBehavior Gpu Auto in=0x400008 -> 0x0000000000000000
+  [auto] CPU 57°C 6000 rpm | GPU 33°C 4920 rpm | modes cpu=Auto gpu=Auto (0x4100)
+  [auto] CPU 57°C 5580 rpm | GPU 33°C 4500 rpm | modes cpu=Auto gpu=Auto (0x4100)
+  [auto] CPU 57°C 5100 rpm | GPU 33°C 4140 rpm | modes cpu=Auto gpu=Auto (0x4100)
+Step: CUSTOM 40% for 10 s
+  SetGamingFanBehavior Cpu Custom in=0x30001 -> 0x0000000000000000
+  SetGamingFanBehavior Gpu Custom in=0xC00008 -> 0x0000000000000000
+  SetGamingFanSpeed Cpu 40% in=0x2801 -> 0x0000000000000000
+  SetGamingFanSpeed Gpu 40% in=0x2804 -> 0x0000000000000000
+  [custom 40%] CPU 57°C 4500 rpm | GPU 33°C 3660 rpm | modes cpu=Custom gpu=Custom (0xC300)
+  [custom 40%] CPU 57°C 3960 rpm | GPU 33°C 3180 rpm | modes cpu=Custom gpu=Custom (0xC300)
+  [custom 40%] CPU 52°C 3360 rpm | GPU 33°C 2700 rpm | modes cpu=Custom gpu=Custom (0xC300)
+  [custom 40%] CPU 52°C 2820 rpm | GPU 33°C 2280 rpm | modes cpu=Custom gpu=Custom (0xC300)
+  [custom 40%] CPU 52°C 2760 rpm | GPU 33°C 2280 rpm | modes cpu=Custom gpu=Custom (0xC300)
+Step: CUSTOM 80% for 10 s
+  SetGamingFanBehavior Cpu Custom in=0x30001 -> 0x0000000000000000
+  SetGamingFanBehavior Gpu Custom in=0xC00008 -> 0x0000000000000000
+  SetGamingFanSpeed Cpu 80% in=0x5001 -> 0x0000000000000000
+  SetGamingFanSpeed Gpu 80% in=0x5004 -> 0x0000000000000000
+  [custom 80%] CPU 52°C 2760 rpm | GPU 33°C 2280 rpm | modes cpu=Custom gpu=Custom (0xC300)
+  [custom 80%] CPU 52°C 5100 rpm | GPU 33°C 4140 rpm | modes cpu=Custom gpu=Custom (0xC300)
+  [custom 80%] CPU 55°C 5100 rpm | GPU 33°C 4140 rpm | modes cpu=Custom gpu=Custom (0xC300)
+  [custom 80%] CPU 55°C 5100 rpm | GPU 33°C 4140 rpm | modes cpu=Custom gpu=Custom (0xC300)
+  [custom 80%] CPU 55°C 5100 rpm | GPU 33°C 4200 rpm | modes cpu=Custom gpu=Custom (0xC300)
+Restoring both fans to AUTO...
+  SetGamingFanBehavior Cpu Auto in=0x10001 -> 0x0000000000000000
+  SetGamingFanBehavior Gpu Auto in=0x400008 -> 0x0000000000000000
+  [auto] CPU 55°C 5100 rpm | GPU 33°C 4140 rpm | modes cpu=Auto gpu=Auto (0x4100)
+  [auto] CPU 55°C 4560 rpm | GPU 32°C 3720 rpm | modes cpu=Auto gpu=Auto (0x4100)
+Write test done. Log: C:\Users\bibha\Documents\Code\PredatorSense\tools\WmiProbe\bin\Release\net8.0-windows\probe-log.txt

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "zj592tIH8ws=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\bibha\\Documents\\Code\\PredatorSense\\tools\\WmiProbe\\WmiProbe.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\bibha\\.nuget\\packages\\system.codedom\\8.0.0\\system.codedom.8.0.0.nupkg.sha512",
+    "C:\\Users\\bibha\\.nuget\\packages\\system.management\\8.0.0\\system.management.8.0.0.nupkg.sha512"
+  ],
+  "logs": []
+}
