@@ -55,9 +55,14 @@ public sealed class FanService : IDisposable
         _hw = hw;
         _processes = processSource ?? GameWatcher.RunningProcessNames;
         _settings = settings.Clone();
+        _manualProfile = _settings.Find(_settings.LastProfile)?.Name; // restore last manual choice
+        _settings.LastProfile = _manualProfile;
         _active = _settings.Find(_settings.DefaultProfile) ?? _settings.Profiles[0];
         Resolve();
     }
+
+    /// <summary>Raised (on the caller's thread) after a manual profile choice; persist <see cref="Settings"/>.</summary>
+    public event Action<string>? ProfileSelected;
 
     public AppSettings Settings { get { lock (_lock) return _settings.Clone(); } }
 
@@ -69,7 +74,10 @@ public sealed class FanService : IDisposable
         lock (_lock)
         {
             _settings = settings.Clone();
-            if (_manualProfile != null && _settings.Find(_manualProfile) is null) _manualProfile = null;
+            // If the manual profile vanished (renamed/deleted), follow the incoming LastProfile (a rename), else fall back to default.
+            if (_manualProfile != null && _settings.Find(_manualProfile) is null)
+                _manualProfile = _settings.Find(settings.LastProfile)?.Name;
+            _settings.LastProfile = _manualProfile;
             _gameMatch = null;
             _tick = 0; // re-run game detection on next tick
             Resolve(force: true);
@@ -80,10 +88,12 @@ public sealed class FanService : IDisposable
     {
         lock (_lock)
         {
-            if (_settings.Find(name) is null) return;
-            _manualProfile = name;
+            if (_settings.Find(name) is not { } p) return;
+            _manualProfile = p.Name;
+            _settings.LastProfile = p.Name;
             Resolve();
         }
+        ProfileSelected?.Invoke(name);
     }
 
     /// <summary>Re-send mode/duty on the next tick (e.g. after resume from sleep).</summary>

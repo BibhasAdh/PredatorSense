@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("WmiProbe")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d6426946259d9e58dd32481a49eb457bedd281c6")]
 [assembly: System.Reflection.AssemblyProductAttribute("WmiProbe")]
 [assembly: System.Reflection.AssemblyTitleAttribute("WmiProbe")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

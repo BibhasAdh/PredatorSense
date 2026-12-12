@@ -85,6 +85,7 @@ public class ProfileStoreTests : IDisposable
         var store = new ProfileStore(FilePath);
         var s = Defaults.CreateSettings();
         s.Profiles[2].Executables.Add("eldenring.exe");
+        s.LastProfile = "Silent";
         s.Profiles[2].CpuCurve = new FanCurve(new[] { new CurvePoint(50, 33), new CurvePoint(70, 66) });
         store.Save(s);
 
@@ -93,6 +94,7 @@ public class ProfileStoreTests : IDisposable
         Assert.Equal(new[] { "eldenring.exe" }, gaming.Executables);
         Assert.Equal(new[] { new CurvePoint(50, 33), new CurvePoint(70, 66) }, gaming.CpuCurve.Points);
         Assert.Equal(ProfileMode.Max, loaded.Find("Max")!.Mode);
+        Assert.Equal("Silent", loaded.LastProfile);
     }
 
     [Fact]

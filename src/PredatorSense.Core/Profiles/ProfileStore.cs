@@ -59,6 +59,7 @@ public sealed class ProfileStore
         }
         if (s.Profiles.Count == 0) s.Profiles = Defaults.CreateSettings().Profiles;
         if (s.Find(s.DefaultProfile) is null) s.DefaultProfile = s.Profiles[0].Name;
+        s.LastProfile = s.Find(s.LastProfile)?.Name;
         s.PollIntervalMs = Math.Clamp(s.PollIntervalMs, 500, 5000);
         return s;
     }

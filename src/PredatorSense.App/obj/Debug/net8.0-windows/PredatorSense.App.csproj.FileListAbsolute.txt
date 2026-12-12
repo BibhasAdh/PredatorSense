@@ -26,3 +26,4 @@ C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.App\obj\Debug\net8
 C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.App\obj\Debug\net8.0-windows\PredatorSenseFanControl.pdb
 C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.App\obj\Debug\net8.0-windows\PredatorSense.App.genruntimeconfig.cache
 C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.App\obj\Debug\net8.0-windows\ref\PredatorSenseFanControl.dll
+C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.App\obj\Debug\net8.0-windows\PredatorSense.App.sourcelink.json

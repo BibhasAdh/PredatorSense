@@ -181,6 +181,7 @@ public partial class MainWindow : Window
         var s = _service.Settings;
         s.Profiles = _draft.Clone().Profiles;
         s.DefaultProfile = _draft.DefaultProfile.Trim();
+        s.LastProfile = _draft.LastProfile?.Trim();
         s = ProfileStore.Sanitize(s);
         if (!Persist(s)) return;
         LoadDraft();
@@ -189,16 +190,17 @@ public partial class MainWindow : Window
 
     private bool Persist(AppSettings s)
     {
+        _service.UpdateSettings(s);
         try
         {
-            _store.Save(s);
+            // Save what the service resolved (e.g. the current manual profile), not the raw draft.
+            _store.Save(_service.Settings);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Could not save settings: {ex.Message}", "PredatorSense", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, $"Settings are applied but could not be saved: {ex.Message}", "PredatorSense", MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
-        _service.UpdateSettings(s);
         return true;
     }
 
@@ -295,6 +297,8 @@ public partial class MainWindow : Window
         if (_loading || SelectedProfile is not { } p) return;
         if (string.Equals(_draft.DefaultProfile, p.Name, StringComparison.OrdinalIgnoreCase))
             _draft.DefaultProfile = ProfileName.Text;
+        if (string.Equals(_draft.LastProfile, p.Name, StringComparison.OrdinalIgnoreCase))
+            _draft.LastProfile = ProfileName.Text;
         p.Name = ProfileName.Text;
         _loading = true;
         ProfileList.Items.Refresh();

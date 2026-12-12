@@ -33,6 +33,8 @@ public sealed class AppSettings
     public List<Profile> Profiles { get; set; } = new();
     /// <summary>Profile used when no game profile matches.</summary>
     public string DefaultProfile { get; set; } = "Default";
+    /// <summary>Profile last picked manually (dashboard/tray); restored on startup. Null = use DefaultProfile.</summary>
+    public string? LastProfile { get; set; }
     public int PollIntervalMs { get; set; } = 1000;
     public bool GameSwitchingEnabled { get; set; } = true;
 
@@ -43,6 +45,7 @@ public sealed class AppSettings
     {
         Profiles = Profiles.Select(p => p.Clone()).ToList(),
         DefaultProfile = DefaultProfile,
+        LastProfile = LastProfile,
         PollIntervalMs = PollIntervalMs,
         GameSwitchingEnabled = GameSwitchingEnabled,
     };

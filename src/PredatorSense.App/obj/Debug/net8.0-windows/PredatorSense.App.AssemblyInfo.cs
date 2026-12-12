@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyDescriptionAttribute("Custom fan curves and game profiles for the Acer Predator Helios 300 (PH317-53)")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d6426946259d9e58dd32481a49eb457bedd281c6")]
 [assembly: System.Reflection.AssemblyProductAttribute("PredatorSense Fan Control")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PredatorSenseFanControl")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

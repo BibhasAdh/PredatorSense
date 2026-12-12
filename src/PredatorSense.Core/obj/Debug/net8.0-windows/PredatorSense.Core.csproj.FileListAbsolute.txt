@@ -10,3 +10,4 @@ C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.Core\obj\Debug\net
 C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.Core\obj\Debug\net8.0-windows\refint\PredatorSense.Core.dll
 C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.Core\obj\Debug\net8.0-windows\PredatorSense.Core.pdb
 C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.Core\obj\Debug\net8.0-windows\ref\PredatorSense.Core.dll
+C:\Users\bibha\Documents\Code\PredatorSense\src\PredatorSense.Core\obj\Debug\net8.0-windows\PredatorSense.Core.sourcelink.json

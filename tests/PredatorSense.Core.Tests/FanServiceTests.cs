@@ -62,6 +62,47 @@ public class FanServiceTests
     }
 
     [Fact]
+    public void Manual_selection_is_recorded_and_restored_on_restart()
+    {
+        var svc = Create("Default");
+        string? raised = null;
+        svc.ProfileSelected += n => raised = n;
+        svc.SelectProfile("Gaming");
+        Assert.Equal("Gaming", raised);
+        Assert.Equal("Gaming", svc.Settings.LastProfile);
+
+        // Simulate a reboot: a new service built from the saved settings.
+        var restarted = new FanService(new FakeFanController { CpuTemp = 60, GpuTemp = 50 }, svc.Settings, () => _running);
+        Assert.Equal("Gaming", restarted.BaseProfileName);
+        restarted.Tick();
+        Assert.Equal("Gaming", restarted.LastStatus!.ActiveProfile);
+        Assert.Equal("Manual", restarted.LastStatus.ActiveReason);
+    }
+
+    [Fact]
+    public void Missing_last_profile_falls_back_to_default()
+    {
+        var s = Defaults.CreateSettings();
+        s.LastProfile = "Deleted profile";
+        var svc = new FanService(_hw, s, () => _running);
+        Assert.Equal("Default", svc.BaseProfileName);
+        Assert.Null(svc.Settings.LastProfile);
+    }
+
+    [Fact]
+    public void Renaming_selected_profile_keeps_it_selected()
+    {
+        var svc = Create();
+        svc.SelectProfile("Gaming");
+        var s = svc.Settings;
+        s.Find("Gaming")!.Name = "Gaming Turbo";
+        s.LastProfile = "Gaming Turbo";
+        svc.UpdateSettings(s);
+        Assert.Equal("Gaming Turbo", svc.BaseProfileName);
+        Assert.Equal("Gaming Turbo", svc.Settings.LastProfile);
+    }
+
+    [Fact]
     public void Read_failures_force_max_then_recover()
     {
         var svc = Create();
