@@ -14,11 +14,14 @@ public sealed class Profile
     public List<string> Executables { get; set; } = new();
     /// <summary>When several games run, the matching profile with the highest priority wins.</summary>
     public int Priority { get; set; }
+    /// <summary>Raise the CPU limit to 56 W (EC turbo) while this profile is active. Fans run at Max.</summary>
+    public bool Turbo { get; set; }
 
     public Profile Clone() => new()
     {
         Name = Name,
         Mode = Mode,
+        Turbo = Turbo,
         CpuCurve = CpuCurve.Clone(),
         GpuCurve = GpuCurve.Clone(),
         Executables = new(Executables),
@@ -37,6 +40,10 @@ public sealed class AppSettings
     public string? LastProfile { get; set; }
     public int PollIntervalMs { get; set; } = 1000;
     public bool GameSwitchingEnabled { get; set; } = true;
+    /// <summary>Manual 56 W turbo toggle (dashboard/tray); restored on startup.</summary>
+    public bool TurboEnabled { get; set; }
+    /// <summary>Path to NBFC's ec-probe.exe; null = auto-detect.</summary>
+    public string? EcProbePath { get; set; }
 
     public Profile? Find(string? name) =>
         Profiles.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
@@ -48,6 +55,8 @@ public sealed class AppSettings
         LastProfile = LastProfile,
         PollIntervalMs = PollIntervalMs,
         GameSwitchingEnabled = GameSwitchingEnabled,
+        TurboEnabled = TurboEnabled,
+        EcProbePath = EcProbePath,
     };
 }
 

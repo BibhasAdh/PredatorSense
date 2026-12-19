@@ -16,6 +16,8 @@ TestResults/
 
 # Probe output (contains machine-specific sensor dumps)
 probe-log.txt
+tools/ec-log.txt
+tools/ec-backup-*.txt
 
 # Misc
 *.log

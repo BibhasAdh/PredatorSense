@@ -11,9 +11,12 @@ namespace PredatorSense.App;
 
 public partial class App : Application
 {
-    private const string MutexName = @"Global\PredatorSenseFanControl";
-    private const string ShowEventName = @"Global\PredatorSenseFanControl.Show";
-    private const string ExitEventName = @"Global\PredatorSenseFanControl.Exit";
+    /// <summary>--fake (simulated hardware) runs as a separate instance with its own settings, for safe UI testing.</summary>
+    private static readonly bool Fake = Environment.GetCommandLineArgs().Contains("--fake", StringComparer.OrdinalIgnoreCase);
+    private static readonly string InstanceName = Fake ? @"Global\PredatorSenseFanControl.Fake" : @"Global\PredatorSenseFanControl";
+    private static readonly string MutexName = InstanceName;
+    private static readonly string ShowEventName = InstanceName + ".Show";
+    private static readonly string ExitEventName = InstanceName + ".Exit";
 
     private Mutex? _mutex;
     private EventWaitHandle? _showEvent;
@@ -117,14 +120,21 @@ public partial class App : Application
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
 
         _hw = fake ? new FakeFanController { Simulate = true, CpuTemp = 55, GpuTemp = 45 } : new AcerFanController();
-        var store = new ProfileStore();
-        _service = new FanService(_hw, store.Load());
-        // Remember manual profile choices (dashboard/tray) so they survive restarts.
-        _service.ProfileSelected += _ =>
+        var store = fake ? new ProfileStore(Path.Combine(DataDir, "fake", "profiles.json")) : new ProfileStore();
+        var settings = store.Load();
+        // 56 W turbo goes through NBFC's ec-probe; without it turbo is simply unavailable.
+        IPowerController? power = fake
+            ? new FakePowerController()
+            : EcProbePowerController.Locate(settings.EcProbePath) is { } probe ? new EcProbePowerController(probe) : null;
+        _service = new FanService(_hw, settings, power: power);
+        // Remember manual profile / turbo choices (dashboard/tray) so they survive restarts.
+        void Persist()
         {
             try { store.Save(_service.Settings); }
-            catch (Exception ex) { Log("Saving selected profile failed: " + ex.Message); }
-        };
+            catch (Exception ex) { Log("Saving settings failed: " + ex.Message); }
+        }
+        _service.ProfileSelected += _ => Persist();
+        _service.TurboToggled += _ => Persist();
 
         _window = new MainWindow(_service, store, fake);
         _window.Closing += (_, args) =>

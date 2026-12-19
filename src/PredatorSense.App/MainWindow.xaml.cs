@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using PredatorSense.App.Services;
 using PredatorSense.Core;
+using PredatorSense.Core.Hardware;
 using PredatorSense.Core.Profiles;
 
 namespace PredatorSense.App;
@@ -66,13 +67,37 @@ public partial class MainWindow : Window
         FailSafeText.Text = $"Fans forced to MAX: {s.FailSafeReason}. Normal control resumes automatically once readings are healthy and below 85 °C.";
 
         UpdateConflictBanner(s.LastError);
+        UpdateTurbo(s);
 
         var baseName = _service.BaseProfileName;
         if (baseName != _quickChecked) SyncQuickProfiles(baseName);
     }
 
+    private void UpdateTurbo(FanStatus s)
+    {
+        TurboToggle.IsEnabled = s.TurboAvailable;
+        _syncingTurbo = true;
+        TurboToggle.IsChecked = _service.TurboEnabled;
+        _syncingTurbo = false;
+        TurboToggleText.Text = s.TurboActive == true ? "TURBO 56 W  ON" : "TURBO 56 W";
+        TurboStatusText.Text =
+            !s.TurboAvailable ? "Install NoteBook FanControl (ec-probe) to enable turbo." :
+            s.TurboError != null ? $"Turbo error: {s.TurboError}" :
+            s.FailSafeEngaged && s.TurboActive != true ? "CPU limit: 45 W (turbo blocked by fail-safe)" :
+            s.TurboActive == true ? (_service.TurboEnabled ? "CPU limit: 56 W · fans at Max" : $"CPU limit: 56 W · from profile {s.ActiveProfile}") :
+            s.TurboActive == false ? "CPU limit: 45 W (normal)" : "CPU limit: checking…";
+    }
+
+    private bool _syncingTurbo;
+
+    private void TurboToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_syncingTurbo) _service.SetTurboEnabled(TurboToggle.IsChecked == true);
+    }
+
     private static string DutyText(FanStatus s, int duty) =>
         s.FailSafeEngaged ? "rpm · MAX (fail-safe)" :
+        s.TurboWanted ? "rpm · Max (turbo)" :
         s.ActiveMode switch
         {
             ProfileMode.Auto => "rpm · Auto (EC)",
@@ -284,6 +309,8 @@ public partial class MainWindow : Window
         ProfileName.Text = p.Name;
         ProfilePriority.Text = p.Priority.ToString();
         ProfileModeText.Text = $"Fan mode: {(p.Mode == ProfileMode.Curve ? "Custom curve" : p.Mode.ToString())}  (change it in the Fan Curves tab)";
+        ProfileTurbo.IsChecked = p.Turbo;
+        ProfileTurbo.IsEnabled = _service.TurboAvailable;
         ExeList.ItemsSource = null;
         ExeList.ItemsSource = p.Executables;
         var isDefault = string.Equals(_draft.DefaultProfile, p.Name, StringComparison.OrdinalIgnoreCase);
@@ -304,6 +331,13 @@ public partial class MainWindow : Window
         ProfileList.Items.Refresh();
         CurveProfileList.Items.Refresh();
         _loading = false;
+        SetDirty(true);
+    }
+
+    private void ProfileTurbo_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading || SelectedProfile is not { } p) return;
+        p.Turbo = ProfileTurbo.IsChecked == true;
         SetDirty(true);
     }
 
@@ -415,6 +449,48 @@ public partial class MainWindow : Window
         PollSlider.Value = s.PollIntervalMs;
         PollText.Text = $"{s.PollIntervalMs} ms";
         _loading = false;
+        ShowEcProbePath();
+    }
+
+    private void ShowEcProbePath()
+    {
+        var path = EcProbePowerController.Locate(_service.Settings.EcProbePath);
+        EcProbePathText.Text = path != null ? $"ec-probe: {path}" : "ec-probe not found. Install NoteBook FanControl (winget install Hirschmann.NotebookFanControl).";
+    }
+
+    private void BrowseEcProbe_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "ec-probe.exe|ec-probe.exe|Programs (*.exe)|*.exe", Title = "Locate NBFC's ec-probe.exe" };
+        if (dlg.ShowDialog(this) != true) return;
+        var s = _service.Settings;
+        s.EcProbePath = dlg.FileName;
+        if (!Persist(s)) return;
+        ShowEcProbePath();
+        MessageBox.Show(this, "Saved. Restart PredatorSense (tray → Exit, then open it again) to use this ec-probe.", "PredatorSense");
+    }
+
+    private async void TestEcProbe_Click(object sender, RoutedEventArgs e)
+    {
+        if (EcProbePowerController.Locate(_service.Settings.EcProbePath) is not { } path)
+        {
+            EcProbeTestText.Text = "ec-probe not found.";
+            return;
+        }
+        EcProbeTestText.Text = "Reading…";
+        try
+        {
+            var v = await Task.Run(() => new EcProbePowerController(path).ReadRegister(EcRegisters.PowerModeRegister));
+            EcProbeTestText.Text = $"EC 0x83 = 0x{v:X2} → " + v switch
+            {
+                EcRegisters.NormalValue => "45 W (normal)",
+                EcRegisters.TurboValue => "56 W (turbo)",
+                _ => "UNKNOWN value: turbo will refuse to write",
+            };
+        }
+        catch (Exception ex)
+        {
+            EcProbeTestText.Text = $"Test failed: {ex.Message}";
+        }
     }
 
     private void StartWithWindows_Click(object sender, RoutedEventArgs e)

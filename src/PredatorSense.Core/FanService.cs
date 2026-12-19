@@ -14,11 +14,15 @@ public sealed record FanStatus(
     int GpuDuty,
     bool FailSafeEngaged,
     string? FailSafeReason,
-    string? LastError);
+    string? LastError,
+    bool TurboAvailable = false,
+    bool TurboWanted = false,
+    bool? TurboActive = null,
+    string? TurboError = null);
 
 /// <summary>
 /// The control loop: reads sensors, picks the active profile (manual or game),
-/// drives the fans, and hands control to the fail-safe when needed.
+/// drives the fans and the 56 W CPU turbo, and hands control to the fail-safe when needed.
 /// Thread-safe; all public members may be called from the UI thread.
 /// </summary>
 public sealed class FanService : IDisposable
@@ -27,6 +31,7 @@ public sealed class FanService : IDisposable
     public const int ModeVerifyEveryTicks = 10;
 
     private readonly IFanController _hw;
+    private readonly IPowerController? _power;
     private readonly Func<ISet<string>> _processes;
     private readonly object _lock = new();
     private readonly FailSafe _failSafe = new();
@@ -39,10 +44,15 @@ public sealed class FanService : IDisposable
     private Profile _active;
     private string _reason = "Default";
     private bool _needApply = true;
+    private FanMode? _appliedMode;
     private bool _failSafeApplied;
     private int _sentCpu = -1, _sentGpu = -1;
     private long _tick;
     private bool _stopped;
+
+    private bool? _turboState;      // what the EC was last read/written as
+    private bool _needTurboCheck = true;
+    private string? _turboError;
 
     private CancellationTokenSource? _cts;
     private Task? _loop;
@@ -50,9 +60,10 @@ public sealed class FanService : IDisposable
     public event Action<FanStatus>? StatusUpdated;
     public FanStatus? LastStatus { get; private set; }
 
-    public FanService(IFanController hw, AppSettings settings, Func<ISet<string>>? processSource = null)
+    public FanService(IFanController hw, AppSettings settings, Func<ISet<string>>? processSource = null, IPowerController? power = null)
     {
         _hw = hw;
+        _power = power;
         _processes = processSource ?? GameWatcher.RunningProcessNames;
         _settings = settings.Clone();
         _manualProfile = _settings.Find(_settings.LastProfile)?.Name; // restore last manual choice
@@ -64,10 +75,19 @@ public sealed class FanService : IDisposable
     /// <summary>Raised (on the caller's thread) after a manual profile choice; persist <see cref="Settings"/>.</summary>
     public event Action<string>? ProfileSelected;
 
+    /// <summary>Raised (on the caller's thread) after the manual turbo toggle changes; persist <see cref="Settings"/>.</summary>
+    public event Action<bool>? TurboToggled;
+
     public AppSettings Settings { get { lock (_lock) return _settings.Clone(); } }
 
     /// <summary>The manually chosen profile (what's used when no game is running).</summary>
     public string BaseProfileName { get { lock (_lock) return BaseProfile().Name; } }
+
+    /// <summary>True when an EC power controller (ec-probe) is configured.</summary>
+    public bool TurboAvailable => _power != null;
+
+    /// <summary>The manual turbo toggle (profiles can also request turbo).</summary>
+    public bool TurboEnabled { get { lock (_lock) return _settings.TurboEnabled; } }
 
     public void UpdateSettings(AppSettings settings)
     {
@@ -96,10 +116,24 @@ public sealed class FanService : IDisposable
         ProfileSelected?.Invoke(name);
     }
 
-    /// <summary>Re-send mode/duty on the next tick (e.g. after resume from sleep).</summary>
+    public void SetTurboEnabled(bool on)
+    {
+        lock (_lock)
+        {
+            if (_settings.TurboEnabled == on) return;
+            _settings.TurboEnabled = on;
+        }
+        TurboToggled?.Invoke(on);
+    }
+
+    /// <summary>Re-send mode/duty/turbo on the next tick (e.g. after resume from sleep).</summary>
     public void ForceReapply()
     {
-        lock (_lock) _needApply = true;
+        lock (_lock)
+        {
+            _needApply = true;
+            _needTurboCheck = true;
+        }
     }
 
     public void Start()
@@ -123,7 +157,7 @@ public sealed class FanService : IDisposable
         }
     }
 
-    /// <summary>Stops the loop and returns both fans to EC (Auto) control.</summary>
+    /// <summary>Stops the loop, returns the CPU to 45 W and both fans to EC (Auto) control.</summary>
     public void Stop()
     {
         Task? loop;
@@ -138,12 +172,13 @@ public sealed class FanService : IDisposable
         RestoreAuto();
     }
 
-    /// <summary>Best-effort: put both fans back to Auto. Safe to call from crash handlers.</summary>
+    /// <summary>Best-effort: CPU back to 45 W, both fans back to Auto. Safe to call from crash handlers.</summary>
     public void RestoreAuto()
     {
         lock (_lock)
         {
             _stopped = true;
+            try { _power?.SetTurbo(false); } catch { }
             try { _hw.SetMode(Fan.Cpu, FanMode.Auto); } catch { }
             try { _hw.SetMode(Fan.Gpu, FanMode.Auto); } catch { }
         }
@@ -155,7 +190,7 @@ public sealed class FanService : IDisposable
         FanStatus status;
         lock (_lock)
         {
-            // After Stop()/RestoreAuto() (incl. crash handlers) never touch the fans again.
+            // After Stop()/RestoreAuto() (incl. crash handlers) never touch the hardware again.
             if (_stopped) return;
             _tick++;
 
@@ -173,6 +208,11 @@ public sealed class FanService : IDisposable
             catch (Exception ex) { error = ex.Message; }
 
             var failSafe = _failSafe.Evaluate(reading);
+            // Turbo is never allowed while the fail-safe is engaged.
+            var turboWanted = _power != null && !failSafe && (_settings.TurboEnabled || _active.Turbo);
+            // Turbo always runs the fans at full speed.
+            var mode = turboWanted ? FanMode.Max : HardwareMode(_active.Mode);
+
             try
             {
                 if (failSafe)
@@ -191,14 +231,14 @@ public sealed class FanService : IDisposable
                         _failSafeApplied = false;
                         _needApply = true;
                     }
+                    if (mode != _appliedMode) _needApply = true;
                     if (!_needApply && _tick % ModeVerifyEveryTicks == 0)
                     {
-                        var expected = HardwareMode(_active.Mode);
                         var (cpu, gpu) = _hw.GetModes();
-                        if (cpu != expected || gpu != expected) _needApply = true;
+                        if (cpu != mode || gpu != mode) _needApply = true;
                     }
-                    if (_needApply) Apply();
-                    if (_active.Mode == ProfileMode.Curve && reading is { } r)
+                    if (_needApply) Apply(mode);
+                    if (mode == FanMode.Custom && reading is { } r)
                     {
                         var c = _cpu.Update(r.CpuTemp, _active.CpuCurve);
                         var g = _gpu.Update(r.GpuTemp, _active.GpuCurve);
@@ -213,13 +253,44 @@ public sealed class FanService : IDisposable
                 _needApply = true; // retry next tick
             }
 
+            // Fans are handled first, so they are already at Max before the CPU goes to 56 W.
+            UpdateTurbo(turboWanted);
+
+            var custom = !failSafe && mode == FanMode.Custom;
             status = new FanStatus(reading, _active.Name, _active.Mode, _reason,
-                _active.Mode == ProfileMode.Curve ? _sentCpu : -1,
-                _active.Mode == ProfileMode.Curve ? _sentGpu : -1,
-                _failSafe.Engaged, _failSafe.Reason, error);
+                custom ? _sentCpu : -1,
+                custom ? _sentGpu : -1,
+                _failSafe.Engaged, _failSafe.Reason, error,
+                _power != null, turboWanted, _turboState, _turboError);
             LastStatus = status;
         }
         StatusUpdated?.Invoke(status);
+    }
+
+    private void UpdateTurbo(bool wanted)
+    {
+        if (_power is null) return;
+        try
+        {
+            // ec-probe spawns a process, so only read the EC on change, on request, or every few seconds.
+            if (_needTurboCheck || _turboState != wanted || _tick % ModeVerifyEveryTicks == 0)
+            {
+                _turboState = _power.GetTurbo();
+                _needTurboCheck = false;
+            }
+            if (_turboState != wanted)
+            {
+                _power.SetTurbo(wanted);
+                _turboState = wanted;
+            }
+            _turboError = null;
+        }
+        catch (Exception ex)
+        {
+            _turboError = ex.Message;
+            _turboState = null;
+            _needTurboCheck = true;
+        }
     }
 
     private static FanMode HardwareMode(ProfileMode mode) => mode switch
@@ -229,11 +300,11 @@ public sealed class FanService : IDisposable
         _ => FanMode.Auto,
     };
 
-    private void Apply()
+    private void Apply(FanMode mode)
     {
-        var mode = HardwareMode(_active.Mode);
         _hw.SetMode(Fan.Cpu, mode);
         _hw.SetMode(Fan.Gpu, mode);
+        _appliedMode = mode;
         _cpu.Reset();
         _gpu.Reset();
         _sentCpu = _sentGpu = -1;

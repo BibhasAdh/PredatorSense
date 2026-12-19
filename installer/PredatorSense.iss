@@ -96,6 +96,18 @@ begin
     Exec(ExePath, '--exit', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
+{ Turbo (56 W) needs NBFC's ec-probe; it is not bundled. }
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and not WizardSilent() and
+     not FileExists(ExpandConstant('{commonpf32}\NoteBook FanControl\ec-probe.exe')) and
+     not FileExists(ExpandConstant('{commonpf64}\NoteBook FanControl\ec-probe.exe')) then
+    MsgBox('Optional: the 56 W CPU Turbo mode uses NoteBook FanControl''s ec-probe, which is not installed.' + #13#10#13#10 +
+           'To enable Turbo, install it with:' + #13#10 + '    winget install Hirschmann.NotebookFanControl' + #13#10 +
+           'then disable its background service (NbfcService). Fan curves and profiles work without it.',
+           mbInformation, MB_OK);
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   DataDir: String;

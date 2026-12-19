@@ -59,14 +59,22 @@ public sealed class TrayIcon : IDisposable
             menu.Items.Add(item);
         }
         menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add("Exit (fans back to Auto)", null, (_, _) => _exit());
+        var turbo = new WinForms.ToolStripMenuItem(svc.TurboAvailable ? "Turbo: 56 W CPU (fans Max)" : "Turbo: 56 W CPU (install NBFC)")
+        {
+            Checked = svc.TurboEnabled,
+            Enabled = svc.TurboAvailable,
+        };
+        turbo.Click += (_, _) => _service().SetTurboEnabled(!_service().TurboEnabled);
+        menu.Items.Add(turbo);
+        menu.Items.Add(new WinForms.ToolStripSeparator());
+        menu.Items.Add("Exit (fans Auto, CPU 45 W)", null, (_, _) => _exit());
     }
 
     /// <summary>Call on the UI thread.</summary>
     public void Update(FanStatus s)
     {
         var temps = s.Reading is { } r ? $"CPU {r.CpuTemp:0}°C  GPU {r.GpuTemp:0}°C" : "sensors unavailable";
-        var text = $"{s.ActiveProfile} · {temps}";
+        var text = $"{s.ActiveProfile}{(s.TurboActive == true ? " · TURBO" : "")} · {temps}";
         _icon.Text = text.Length > 63 ? text[..63] : text;
 
         if (s.FailSafeEngaged != _alerting)

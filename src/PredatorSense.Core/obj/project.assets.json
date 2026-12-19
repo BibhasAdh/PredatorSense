@@ -219,7 +219,7 @@
     "C:\\Users\\bibha\\.nuget\\packages\\": {}
   },
   "project": {
-    "version": "1.0.1",
+    "version": "1.1.0",
     "restore": {
       "projectUniqueName": "C:\\Users\\bibha\\Documents\\Code\\PredatorSense\\src\\PredatorSense.Core\\PredatorSense.Core.csproj",
       "projectName": "PredatorSense.Core",
