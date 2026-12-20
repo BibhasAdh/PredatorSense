@@ -12,7 +12,7 @@ public sealed class FailSafe
     public const int MaxConsecutiveFailures = 3;
     public const double CriticalTemp = 95;
     public const double ReleaseTemp = 85;
-    /// <summary>Turbo runs the fans at Max already, so it may run closer to the CPU's own 100 °C throttle point.</summary>
+    /// <summary>Turbo may run closer to the CPU's own 100 °C throttle point (curves already give 100 % fan at ≥ 90 °C).</summary>
     public const double TurboCriticalTemp = 98;
     /// <summary>At 45 W with fans at Max the PH317-53 idles around 86-87 °C under load, so 85 °C would never release.</summary>
     public const double TurboReleaseTemp = 90;

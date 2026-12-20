@@ -14,7 +14,7 @@ public sealed class Profile
     public List<string> Executables { get; set; } = new();
     /// <summary>When several games run, the matching profile with the highest priority wins.</summary>
     public int Priority { get; set; }
-    /// <summary>Raise the CPU limit to 56 W (firmware Extreme mode) while this profile is active. Fans run at Max.</summary>
+    /// <summary>Raise the CPU limit to 56 W (firmware Extreme mode) while this profile is active. Fans keep following the profile.</summary>
     public bool Turbo { get; set; }
 
     public Profile Clone() => new()

@@ -84,7 +84,7 @@ public partial class MainWindow : Window
             !s.TurboAvailable ? "Turbo unavailable." :
             s.TurboError != null ? $"Turbo error: {s.TurboError}" :
             s.FailSafeEngaged && s.TurboActive != true ? "CPU limit: 45 W (turbo blocked by fail-safe)" :
-            s.TurboActive == true ? (_service.TurboEnabled ? "CPU limit: 56 W · fans at Max" : $"CPU limit: 56 W · from profile {s.ActiveProfile}") :
+            s.TurboActive == true ? (_service.TurboEnabled ? "CPU limit: 56 W" : $"CPU limit: 56 W · from profile {s.ActiveProfile}") :
             s.TurboActive == false ? "CPU limit: 45 W (normal)" : "CPU limit: checking…";
     }
 

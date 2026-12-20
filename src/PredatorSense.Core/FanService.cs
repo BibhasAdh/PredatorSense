@@ -211,8 +211,8 @@ public sealed class FanService : IDisposable
             // Turbo raises the temperature cutoff to 98 °C, but is never allowed while the fail-safe is engaged.
             var failSafe = _failSafe.Evaluate(reading, turboRequested);
             var turboWanted = turboRequested && !failSafe;
-            // Turbo always runs the fans at full speed.
-            var mode = turboWanted ? FanMode.Max : HardwareMode(_active.Mode);
+            // Turbo only changes the CPU power limit; fans keep following the active profile.
+            var mode = HardwareMode(_active.Mode);
 
             try
             {
@@ -254,7 +254,6 @@ public sealed class FanService : IDisposable
                 _needApply = true; // retry next tick
             }
 
-            // Fans are handled first, so they are already at Max before the CPU goes to 56 W.
             UpdateTurbo(turboWanted);
 
             var custom = !failSafe && mode == FanMode.Custom;

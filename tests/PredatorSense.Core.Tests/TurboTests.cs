@@ -85,7 +85,7 @@ public class FanServiceTurboTests
     }
 
     [Fact]
-    public void Manual_turbo_sets_56W_and_forces_max_fans()
+    public void Manual_turbo_sets_56W_and_leaves_fans_on_the_profile()
     {
         var svc = Create();
         svc.Tick();
@@ -95,7 +95,7 @@ public class FanServiceTurboTests
         svc.SetTurboEnabled(true);
         svc.Tick();
         Assert.True(_power.Turbo);
-        Assert.Equal((FanMode.Max, FanMode.Max), _hw.GetModes());
+        Assert.Equal((FanMode.Custom, FanMode.Custom), _hw.GetModes());
         Assert.True(svc.LastStatus!.TurboActive);
 
         svc.SetTurboEnabled(false);
@@ -193,7 +193,7 @@ public class FanServiceTurboTests
         svc.Tick();
         Assert.NotNull(svc.LastStatus!.TurboError);
         Assert.Null(svc.LastStatus.TurboActive);
-        Assert.Equal((FanMode.Max, FanMode.Max), _hw.GetModes());
+        Assert.Equal((FanMode.Custom, FanMode.Custom), _hw.GetModes());
     }
 
     [Fact]
