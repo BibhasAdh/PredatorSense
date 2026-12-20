@@ -4,14 +4,18 @@ namespace PredatorSense.Core.Safety;
 
 /// <summary>
 /// Decides when software control must be abandoned in favour of full fan speed.
-/// Triggers: 3 consecutive failed/implausible reads, or any temp ≥ 95 °C.
-/// Latches until temps are below 85 °C with 5 consecutive healthy reads.
+/// Triggers: 3 consecutive failed/implausible reads, or any temp ≥ 95 °C (98 °C while turbo is requested).
+/// Latches until temps are below 85 °C (90 °C in turbo) with 5 consecutive healthy reads.
 /// </summary>
 public sealed class FailSafe
 {
     public const int MaxConsecutiveFailures = 3;
     public const double CriticalTemp = 95;
     public const double ReleaseTemp = 85;
+    /// <summary>Turbo runs the fans at Max already, so it may run closer to the CPU's own 100 °C throttle point.</summary>
+    public const double TurboCriticalTemp = 98;
+    /// <summary>At 45 W with fans at Max the PH317-53 idles around 86-87 °C under load, so 85 °C would never release.</summary>
+    public const double TurboReleaseTemp = 90;
     public const int HealthyReadsToRelease = 5;
 
     private int _failures;
@@ -20,9 +24,12 @@ public sealed class FailSafe
     public bool Engaged { get; private set; }
     public string? Reason { get; private set; }
 
-    /// <summary>Feed one reading (null = read threw). Returns true while fans must be at Max.</summary>
-    public bool Evaluate(SensorReading? reading)
+    /// <summary>Feed one reading (null = read threw). Returns true while fans must be at Max (and turbo is off).</summary>
+    public bool Evaluate(SensorReading? reading, bool turbo = false)
     {
+        var critical = turbo ? TurboCriticalTemp : CriticalTemp;
+        var release = turbo ? TurboReleaseTemp : ReleaseTemp;
+
         if (reading is not { } r || !IsPlausible(r))
         {
             _healthy = 0;
@@ -33,7 +40,7 @@ public sealed class FailSafe
 
         _failures = 0;
         var hottest = Math.Max(r.CpuTemp, r.GpuTemp);
-        if (hottest >= CriticalTemp)
+        if (hottest >= critical)
         {
             _healthy = 0;
             Engage($"Critical temperature {hottest:0} °C");
@@ -42,7 +49,7 @@ public sealed class FailSafe
 
         if (Engaged)
         {
-            _healthy = hottest < ReleaseTemp ? _healthy + 1 : 0;
+            _healthy = hottest < release ? _healthy + 1 : 0;
             if (_healthy >= HealthyReadsToRelease)
             {
                 Engaged = false;

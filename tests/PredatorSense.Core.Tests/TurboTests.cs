@@ -1,4 +1,5 @@
-﻿using PredatorSense.Core.Hardware;
+﻿using PredatorSense.Core.Safety;
+using PredatorSense.Core.Hardware;
 using PredatorSense.Core.Profiles;
 
 namespace PredatorSense.Core.Tests;
@@ -126,11 +127,42 @@ public class FanServiceTurboTests
         svc.Tick();
         Assert.True(_power.Turbo);
 
-        _hw.CpuTemp = 97;
+        _hw.CpuTemp = 96; // above the normal 95 °C cutoff, below the 98 °C turbo cutoff
+        svc.Tick();
+        Assert.False(svc.LastStatus!.FailSafeEngaged);
+        Assert.True(_power.Turbo);
+
+        _hw.CpuTemp = 98;
         svc.Tick();
         Assert.True(svc.LastStatus!.FailSafeEngaged);
         Assert.False(_power.Turbo);
         Assert.Equal((FanMode.Max, FanMode.Max), _hw.GetModes());
+    }
+
+    [Fact]
+    public void Turbo_resumes_once_cooled_below_90()
+    {
+        var svc = Create(s => s.TurboEnabled = true);
+        _hw.CpuTemp = 98;
+        svc.Tick();
+        Assert.False(_power.Turbo);
+
+        _hw.CpuTemp = 91;
+        for (int i = 0; i < 10; i++) svc.Tick();
+        Assert.False(_power.Turbo); // still too hot to release
+
+        _hw.CpuTemp = 89;
+        for (int i = 0; i < FailSafe.HealthyReadsToRelease; i++) svc.Tick();
+        Assert.True(_power.Turbo);
+    }
+
+    [Fact]
+    public void Without_turbo_the_cutoff_stays_at_95()
+    {
+        var svc = Create();
+        _hw.CpuTemp = 95;
+        svc.Tick();
+        Assert.True(svc.LastStatus!.FailSafeEngaged);
     }
 
     [Fact]
@@ -191,4 +223,5 @@ public class FanServiceTurboTests
         Assert.Equal((FanMode.Custom, FanMode.Custom), _hw.GetModes());
     }
 }
+
 

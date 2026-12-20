@@ -207,9 +207,10 @@ public sealed class FanService : IDisposable
             try { reading = _hw.ReadSensors(); }
             catch (Exception ex) { error = ex.Message; }
 
-            var failSafe = _failSafe.Evaluate(reading);
-            // Turbo is never allowed while the fail-safe is engaged.
-            var turboWanted = _power != null && !failSafe && (_settings.TurboEnabled || _active.Turbo);
+            var turboRequested = _power != null && (_settings.TurboEnabled || _active.Turbo);
+            // Turbo raises the temperature cutoff to 98 °C, but is never allowed while the fail-safe is engaged.
+            var failSafe = _failSafe.Evaluate(reading, turboRequested);
+            var turboWanted = turboRequested && !failSafe;
             // Turbo always runs the fans at full speed.
             var mode = turboWanted ? FanMode.Max : HardwareMode(_active.Mode);
 
