@@ -59,7 +59,7 @@ public sealed class TrayIcon : IDisposable
             menu.Items.Add(item);
         }
         menu.Items.Add(new WinForms.ToolStripSeparator());
-        var turbo = new WinForms.ToolStripMenuItem(svc.TurboAvailable ? "Turbo: 56 W CPU (fans Max)" : "Turbo: 56 W CPU (install NBFC)")
+        var turbo = new WinForms.ToolStripMenuItem("Turbo: 56 W CPU (fans Max)")
         {
             Checked = svc.TurboEnabled,
             Enabled = svc.TurboAvailable,

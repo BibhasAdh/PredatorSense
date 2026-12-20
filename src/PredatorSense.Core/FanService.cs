@@ -83,7 +83,7 @@ public sealed class FanService : IDisposable
     /// <summary>The manually chosen profile (what's used when no game is running).</summary>
     public string BaseProfileName { get { lock (_lock) return BaseProfile().Name; } }
 
-    /// <summary>True when an EC power controller (ec-probe) is configured.</summary>
+    /// <summary>True when a power controller is configured.</summary>
     public bool TurboAvailable => _power != null;
 
     /// <summary>The manual turbo toggle (profiles can also request turbo).</summary>
@@ -272,7 +272,7 @@ public sealed class FanService : IDisposable
         if (_power is null) return;
         try
         {
-            // ec-probe spawns a process, so only read the EC on change, on request, or every few seconds.
+            // Only query the firmware on change, on request, or every few seconds (re-applies after sleep / PredatorSense).
             if (_needTurboCheck || _turboState != wanted || _tick % ModeVerifyEveryTicks == 0)
             {
                 _turboState = _power.GetTurbo();

@@ -14,7 +14,12 @@ public interface IFanController
 
 public sealed class AcerFanController : IFanController, IDisposable
 {
-    private readonly AcerWmi _wmi = new();
+    private readonly AcerWmi _wmi;
+
+    public AcerFanController() : this(new AcerWmi()) { }
+
+    /// <summary>Share one AcerWmi with other controllers so every EC call is serialized by the same lock.</summary>
+    public AcerFanController(AcerWmi wmi) => _wmi = wmi;
 
     public SensorReading ReadSensors() => new(
         Read(Sensor.CpuTemp), Read(Sensor.GpuTemp), Read(Sensor.SystemTemp),

@@ -86,4 +86,24 @@ public static class WmiCommands
 
     /// <summary>Set* methods return a status in the low byte; 0 means success.</summary>
     public static bool IsSuccess(ulong output) => (output & 0xFF) == 0;
+
+    public const string SetMiscSetting = "SetGamingMiscSetting";
+    public const string GetMiscSetting = "GetGamingMiscSetting";
+
+    /// <summary>
+    /// Misc setting 0x05 = CPU/GPU overclock level (Linux acer-wmi "OC_1"). Input = (level &lt;&lt; 8) | 0x05.
+    /// Verified on PH317-53 (BIOS V1.12) by tracing PredatorSense 3.0: Normal = 0x005 (45 W sustained),
+    /// Extreme = 0x205 (56 W sustained). GetGamingMiscSetting(0x05) returns the level in bits 8-15.
+    /// </summary>
+    public const byte OverclockSetting = 0x05;
+    public const byte OverclockNormal = 0x00;
+    public const byte OverclockExtreme = 0x02;
+
+    public static ulong MiscSettingInput(byte setting, byte value) => ((ulong)value << 8) | setting;
+
+    public static bool TryDecodeMiscSetting(ulong output, out byte value)
+    {
+        value = (byte)((output >> 8) & 0xFF);
+        return (output & 0xFF) == 0;
+    }
 }

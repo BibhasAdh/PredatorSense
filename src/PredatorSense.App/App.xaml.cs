@@ -119,13 +119,12 @@ public partial class App : Application
         SessionEnding += (_, _) => _service?.Stop();
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
 
-        _hw = fake ? new FakeFanController { Simulate = true, CpuTemp = 55, GpuTemp = 45 } : new AcerFanController();
+        // Fans and the 56 W turbo share one WMI connection (and its lock).
+        var wmi = fake ? null : new AcerWmi();
+        _hw = wmi == null ? new FakeFanController { Simulate = true, CpuTemp = 55, GpuTemp = 45 } : new AcerFanController(wmi);
         var store = fake ? new ProfileStore(Path.Combine(DataDir, "fake", "profiles.json")) : new ProfileStore();
         var settings = store.Load();
-        // 56 W turbo goes through NBFC's ec-probe; without it turbo is simply unavailable.
-        IPowerController? power = fake
-            ? new FakePowerController()
-            : EcProbePowerController.Locate(settings.EcProbePath) is { } probe ? new EcProbePowerController(probe) : null;
+        IPowerController power = wmi == null ? new FakePowerController() : new WmiPowerController(wmi);
         _service = new FanService(_hw, settings, power: power);
         // Remember manual profile / turbo choices (dashboard/tray) so they survive restarts.
         void Persist()

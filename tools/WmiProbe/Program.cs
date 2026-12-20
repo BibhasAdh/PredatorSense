@@ -3,7 +3,13 @@
 // WmiProbe — Phase 0 verification of AcerGamingFunction encodings on the PH317-53.
 //   WmiProbe.exe              read-only: dump sensor / fan readings (safe)
 //   WmiProbe.exe --write-test guarded fan writes (Max, Custom 40/80 %), always restores Auto
-// Output is also written to probe-log.txt next to the exe.
+//   WmiProbe.exe --oc read    read Acer "Turbo/OC" profile state (GetGamingProfile 0x05/0x07)
+//   WmiProbe.exe --oc turbo   Acer Turbo-key sequence from Linux acer-wmi: fans Max + SetGamingProfile 0x205, 0x207
+//   WmiProbe.exe --oc normal  undo: SetGamingProfile 0x5, 0x7 + fans Auto
+// Output is also written to probe-log.txt (oc-log.txt for --oc, appended) next to the exe.
+
+var ocIndex = Array.IndexOf(args, "--oc");
+if (ocIndex >= 0) return RunOc(ocIndex + 1 < args.Length ? args[ocIndex + 1] : "read");
 
 var logPath = Path.Combine(AppContext.BaseDirectory, "probe-log.txt");
 using var log = new StreamWriter(logPath, append: false) { AutoFlush = true };
@@ -154,6 +160,64 @@ finally
 Out($"Write test done. Log: {logPath}");
 Pause();
 return 0;
+
+static int RunOc(string action)
+{
+    var path = Path.Combine(AppContext.BaseDirectory, "oc-log.txt");
+    using var log = new StreamWriter(path, append: true) { AutoFlush = true };
+    void Out(string s) { Console.WriteLine(s); log.WriteLine(s); }
+
+    if (!AcerWmi.IsAvailable()) { Out("AcerGamingFunction WMI class not available."); Pause(); return 1; }
+    using var wmi = new AcerWmi();
+    string Call(string method, ulong input)
+    {
+        try { return $"0x{wmi.Invoke(method, input):X16}"; }
+        catch (Exception ex) { return $"ERR {ex.Message}"; }
+    }
+    void Dump()
+    {
+        foreach (ulong i in new ulong[] { 0x01, 0x05, 0x07, 0x0B })
+            Out($"  GetGamingProfile(0x{i:X}) = {Call("GetGamingProfile", i)}");
+        Out($"  GetGamingFanBehavior(0x9) = {Call(WmiCommands.GetFanBehavior, WmiCommands.FanBehaviorQueryAll)}");
+    }
+
+    Out($"===== {DateTime.Now:yyyy-MM-dd HH:mm:ss}  --oc {action}");
+    Out("Before:");
+    Dump();
+
+    switch (action)
+    {
+        case "read":
+            break;
+        case "turbo":
+            // Fans first, so cooling is at full speed before any power increase.
+            Out($"  SetGamingFanBehavior CPU Max -> {Call(WmiCommands.SetFanBehavior, WmiCommands.FanBehaviorInput(Fan.Cpu, FanMode.Max))}");
+            Out($"  SetGamingFanBehavior GPU Max -> {Call(WmiCommands.SetFanBehavior, WmiCommands.FanBehaviorInput(Fan.Gpu, FanMode.Max))}");
+            Out($"  SetGamingProfile(0x205) -> {Call("SetGamingProfile", 0x205)}");
+            Out($"  SetGamingProfile(0x207) -> {Call("SetGamingProfile", 0x207)}");
+            break;
+        case "normal":
+            Out($"  SetGamingProfile(0x5) -> {Call("SetGamingProfile", 0x5)}");
+            Out($"  SetGamingProfile(0x7) -> {Call("SetGamingProfile", 0x7)}");
+            Out($"  SetGamingFanBehavior CPU Auto -> {Call(WmiCommands.SetFanBehavior, WmiCommands.FanBehaviorInput(Fan.Cpu, FanMode.Auto))}");
+            Out($"  SetGamingFanBehavior GPU Auto -> {Call(WmiCommands.SetFanBehavior, WmiCommands.FanBehaviorInput(Fan.Gpu, FanMode.Auto))}");
+            break;
+        default:
+            Out("Unknown --oc action (use read | turbo | normal).");
+            Pause();
+            return 1;
+    }
+
+    if (action != "read")
+    {
+        Thread.Sleep(500);
+        Out("After:");
+        Dump();
+    }
+    Out($"Log: {path}");
+    Pause();
+    return 0;
+}
 
 static void Pause()
 {

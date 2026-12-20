@@ -81,7 +81,7 @@ public partial class MainWindow : Window
         _syncingTurbo = false;
         TurboToggleText.Text = s.TurboActive == true ? "TURBO 56 W  ON" : "TURBO 56 W";
         TurboStatusText.Text =
-            !s.TurboAvailable ? "Install NoteBook FanControl (ec-probe) to enable turbo." :
+            !s.TurboAvailable ? "Turbo unavailable." :
             s.TurboError != null ? $"Turbo error: {s.TurboError}" :
             s.FailSafeEngaged && s.TurboActive != true ? "CPU limit: 45 W (turbo blocked by fail-safe)" :
             s.TurboActive == true ? (_service.TurboEnabled ? "CPU limit: 56 W · fans at Max" : $"CPU limit: 56 W · from profile {s.ActiveProfile}") :
@@ -449,48 +449,6 @@ public partial class MainWindow : Window
         PollSlider.Value = s.PollIntervalMs;
         PollText.Text = $"{s.PollIntervalMs} ms";
         _loading = false;
-        ShowEcProbePath();
-    }
-
-    private void ShowEcProbePath()
-    {
-        var path = EcProbePowerController.Locate(_service.Settings.EcProbePath);
-        EcProbePathText.Text = path != null ? $"ec-probe: {path}" : "ec-probe not found. Install NoteBook FanControl (winget install Hirschmann.NotebookFanControl).";
-    }
-
-    private void BrowseEcProbe_Click(object sender, RoutedEventArgs e)
-    {
-        var dlg = new OpenFileDialog { Filter = "ec-probe.exe|ec-probe.exe|Programs (*.exe)|*.exe", Title = "Locate NBFC's ec-probe.exe" };
-        if (dlg.ShowDialog(this) != true) return;
-        var s = _service.Settings;
-        s.EcProbePath = dlg.FileName;
-        if (!Persist(s)) return;
-        ShowEcProbePath();
-        MessageBox.Show(this, "Saved. Restart PredatorSense (tray → Exit, then open it again) to use this ec-probe.", "PredatorSense");
-    }
-
-    private async void TestEcProbe_Click(object sender, RoutedEventArgs e)
-    {
-        if (EcProbePowerController.Locate(_service.Settings.EcProbePath) is not { } path)
-        {
-            EcProbeTestText.Text = "ec-probe not found.";
-            return;
-        }
-        EcProbeTestText.Text = "Reading…";
-        try
-        {
-            var v = await Task.Run(() => new EcProbePowerController(path).ReadRegister(EcRegisters.PowerModeRegister));
-            EcProbeTestText.Text = $"EC 0x83 = 0x{v:X2} → " + v switch
-            {
-                EcRegisters.NormalValue => "45 W (normal)",
-                EcRegisters.TurboValue => "56 W (turbo)",
-                _ => "UNKNOWN value: turbo will refuse to write",
-            };
-        }
-        catch (Exception ex)
-        {
-            EcProbeTestText.Text = $"Test failed: {ex.Message}";
-        }
     }
 
     private void StartWithWindows_Click(object sender, RoutedEventArgs e)

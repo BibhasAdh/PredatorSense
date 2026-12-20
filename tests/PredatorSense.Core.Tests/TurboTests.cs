@@ -1,79 +1,71 @@
-using PredatorSense.Core.Hardware;
+﻿using PredatorSense.Core.Hardware;
 using PredatorSense.Core.Profiles;
 
 namespace PredatorSense.Core.Tests;
 
-public class EcProbePowerControllerTests
+public class WmiPowerControllerTests
 {
-    /// <summary>In-memory ec-probe: emulates "read 0x83" → "21 (0x15)" and "write 0x83 0x35".</summary>
-    private sealed class FakeEcProbe
+    /// <summary>In-memory AcerGamingFunction misc setting 0x05, as seen on the PH317-53.</summary>
+    private sealed class FakeFirmware
     {
-        public byte Value;
+        public byte Level;
         public bool IgnoreWrites;
-        public List<string> Commands { get; } = new();
+        public ulong SetStatus;
+        public List<(string Method, ulong Input)> Calls { get; } = new();
 
-        public (int, string) Run(string[] args)
+        public ulong Invoke(string method, ulong input)
         {
-            Commands.Add(string.Join(' ', args));
-            if (args[0] == "read") return (0, $"{Value} (0x{Value:X2})\r\n");
-            if (!IgnoreWrites) Value = Convert.ToByte(args[2], 16);
-            return (0, "");
+            Calls.Add((method, input));
+            if (method == WmiCommands.GetMiscSetting) return input == 0x05 ? (ulong)Level << 8 : 0x2;
+            if (method == WmiCommands.SetMiscSetting)
+            {
+                if (SetStatus == 0 && !IgnoreWrites && (input & 0xFF) == 0x05) Level = (byte)(input >> 8);
+                return SetStatus;
+            }
+            throw new InvalidOperationException(method);
         }
     }
 
-    [Theory]
-    [InlineData("21 (0x15)\r\n", 0x15)]
-    [InlineData("53 (0x35)", 0x35)]
-    [InlineData("0x83: 0x15", 0x15)]
-    public void ParseReadOutput_takes_last_hex_value(string output, byte expected) =>
-        Assert.Equal(expected, EcProbePowerController.ParseReadOutput(output));
-
     [Fact]
-    public void ParseReadOutput_rejects_garbage() =>
-        Assert.Throws<FormatException>(() => EcProbePowerController.ParseReadOutput("Error: driver not loaded"));
-
-    [Fact]
-    public void SetTurbo_flips_only_bit5_and_verifies()
+    public void Encodes_exactly_what_PredatorSense_sends()
     {
-        var ec = new FakeEcProbe { Value = 0x15 };
-        var pc = new EcProbePowerController("ec-probe.exe", ec.Run);
+        Assert.Equal(0x205UL, WmiCommands.MiscSettingInput(WmiCommands.OverclockSetting, WmiCommands.OverclockExtreme));
+        Assert.Equal(0x005UL, WmiCommands.MiscSettingInput(WmiCommands.OverclockSetting, WmiCommands.OverclockNormal));
+    }
 
+    [Fact]
+    public void SetTurbo_switches_level_and_verifies()
+    {
+        var fw = new FakeFirmware();
+        var pc = new WmiPowerController(fw.Invoke);
         Assert.False(pc.GetTurbo());
+
         pc.SetTurbo(true);
-        Assert.Equal(0x35, ec.Value);
-        Assert.Contains("write 0x83 0x35", ec.Commands);
+        Assert.Contains((WmiCommands.SetMiscSetting, 0x205UL), fw.Calls);
         Assert.True(pc.GetTurbo());
 
         pc.SetTurbo(false);
-        Assert.Equal(0x15, ec.Value);
+        Assert.Contains((WmiCommands.SetMiscSetting, 0x005UL), fw.Calls);
+        Assert.False(pc.GetTurbo());
     }
 
     [Fact]
-    public void SetTurbo_is_a_no_op_when_already_in_mode()
+    public void Failed_status_throws()
     {
-        var ec = new FakeEcProbe { Value = 0x35 };
-        new EcProbePowerController("ec-probe.exe", ec.Run).SetTurbo(true);
-        Assert.DoesNotContain(ec.Commands, c => c.StartsWith("write"));
+        var fw = new FakeFirmware { SetStatus = 0x3 };
+        Assert.Throws<InvalidOperationException>(() => new WmiPowerController(fw.Invoke).SetTurbo(true));
     }
 
     [Fact]
-    public void Refuses_to_write_when_register_has_unknown_value()
+    public void Write_that_did_not_stick_throws()
     {
-        var ec = new FakeEcProbe { Value = 0x17 };
-        var pc = new EcProbePowerController("ec-probe.exe", ec.Run);
-        Assert.Throws<InvalidOperationException>(() => pc.SetTurbo(true));
-        Assert.Throws<InvalidOperationException>(() => pc.GetTurbo());
-        Assert.DoesNotContain(ec.Commands, c => c.StartsWith("write"));
-        Assert.Equal(0x17, ec.Value);
+        var fw = new FakeFirmware { IgnoreWrites = true };
+        Assert.Throws<InvalidOperationException>(() => new WmiPowerController(fw.Invoke).SetTurbo(true));
     }
 
     [Fact]
-    public void Reports_write_that_did_not_stick()
-    {
-        var ec = new FakeEcProbe { Value = 0x15, IgnoreWrites = true };
-        var pc = new EcProbePowerController("ec-probe.exe", ec.Run);
-        Assert.Throws<InvalidOperationException>(() => pc.SetTurbo(true));
-    }
+    public void Failed_read_throws() =>
+        Assert.Throws<InvalidOperationException>(() => new WmiPowerController((_, _) => 0x2).GetTurbo());
 }
 
 public class FanServiceTurboTests
@@ -96,18 +88,18 @@ public class FanServiceTurboTests
     {
         var svc = Create();
         svc.Tick();
-        Assert.Equal(EcRegisters.NormalValue, _power.Register);
+        Assert.False(_power.Turbo);
         Assert.Equal((FanMode.Custom, FanMode.Custom), _hw.GetModes());
 
         svc.SetTurboEnabled(true);
         svc.Tick();
-        Assert.Equal(EcRegisters.TurboValue, _power.Register);
+        Assert.True(_power.Turbo);
         Assert.Equal((FanMode.Max, FanMode.Max), _hw.GetModes());
         Assert.True(svc.LastStatus!.TurboActive);
 
         svc.SetTurboEnabled(false);
         svc.Tick();
-        Assert.Equal(EcRegisters.NormalValue, _power.Register);
+        Assert.False(_power.Turbo);
         Assert.Equal((FanMode.Custom, FanMode.Custom), _hw.GetModes());
     }
 
@@ -116,15 +108,15 @@ public class FanServiceTurboTests
     {
         var svc = Create(s => s.Find("Gaming")!.Turbo = true);
         svc.Tick();
-        Assert.Equal(EcRegisters.NormalValue, _power.Register);
+        Assert.False(_power.Turbo);
 
         _running.Add("game");
         for (int i = 0; i < FanService.GameCheckEveryTicks; i++) svc.Tick();
-        Assert.Equal(EcRegisters.TurboValue, _power.Register);
+        Assert.True(_power.Turbo);
 
         _running.Clear();
         for (int i = 0; i < FanService.GameCheckEveryTicks; i++) svc.Tick();
-        Assert.Equal(EcRegisters.NormalValue, _power.Register);
+        Assert.False(_power.Turbo);
     }
 
     [Fact]
@@ -132,12 +124,12 @@ public class FanServiceTurboTests
     {
         var svc = Create(s => s.TurboEnabled = true);
         svc.Tick();
-        Assert.Equal(EcRegisters.TurboValue, _power.Register);
+        Assert.True(_power.Turbo);
 
         _hw.CpuTemp = 97;
         svc.Tick();
         Assert.True(svc.LastStatus!.FailSafeEngaged);
-        Assert.Equal(EcRegisters.NormalValue, _power.Register);
+        Assert.False(_power.Turbo);
         Assert.Equal((FanMode.Max, FanMode.Max), _hw.GetModes());
     }
 
@@ -147,7 +139,7 @@ public class FanServiceTurboTests
         var svc = Create(s => s.TurboEnabled = true);
         svc.Tick();
         svc.Stop();
-        Assert.Equal(EcRegisters.NormalValue, _power.Register);
+        Assert.False(_power.Turbo);
         Assert.Equal((FanMode.Auto, FanMode.Auto), _hw.GetModes());
     }
 
@@ -156,9 +148,9 @@ public class FanServiceTurboTests
     {
         var svc = Create(s => s.TurboEnabled = true);
         svc.Tick();
-        _power.Register = EcRegisters.NormalValue; // EC dropped back (e.g. after sleep)
+        _power.Turbo = false; // firmware dropped back (e.g. after sleep)
         for (int i = 0; i < FanService.ModeVerifyEveryTicks; i++) svc.Tick();
-        Assert.Equal(EcRegisters.TurboValue, _power.Register);
+        Assert.True(_power.Turbo);
     }
 
     [Fact]
@@ -184,7 +176,7 @@ public class FanServiceTurboTests
 
         var restarted = new FanService(new FakeFanController { CpuTemp = 60, GpuTemp = 50 }, svc.Settings, () => _running, _power);
         restarted.Tick();
-        Assert.Equal(EcRegisters.TurboValue, _power.Register);
+        Assert.True(_power.Turbo);
     }
 
     [Fact]
@@ -199,3 +191,4 @@ public class FanServiceTurboTests
         Assert.Equal((FanMode.Custom, FanMode.Custom), _hw.GetModes());
     }
 }
+

@@ -251,14 +251,6 @@
                                     IsSnapToTickEnabled="True" ValueChanged="PollSlider_ValueChanged"/>
                             <TextBlock x:Name="PollText" Margin="12,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <TextBlock Text="TURBO (EC-PROBE)" Style="{StaticResource SectionTitle}" Margin="0,16,0,8"/>
-                        <TextBlock x:Name="EcProbePathText" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="Browse for ec-probe.exe…" Click="BrowseEcProbe_Click"/>
-                            <Button Content="Test (read EC 0x83)" Click="TestEcProbe_Click"/>
-                        </StackPanel>
-                        <TextBlock x:Name="EcProbeTestText" Style="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"
-                                   Text="Turbo writes EC register 0x83 (0x15 = 45 W, 0x35 = 56 W) through NoteBook FanControl's ec-probe. It is turned off on exit and whenever the fail-safe triggers."/>
                         <TextBlock Text="DATA" Style="{StaticResource SectionTitle}" Margin="0,16,0,8"/>
                         <StackPanel Orientation="Horizontal">
                             <Button Content="Open settings folder" Click="OpenDataFolder_Click"/>
