@@ -19,3 +19,4 @@ C:\Users\bibha\Documents\Code\PredatorSense\tools\WmiProbe\obj\Release\net8.0-wi
 C:\Users\bibha\Documents\Code\PredatorSense\tools\WmiProbe\obj\Release\net8.0-windows\WmiProbe.pdb
 C:\Users\bibha\Documents\Code\PredatorSense\tools\WmiProbe\obj\Release\net8.0-windows\WmiProbe.genruntimeconfig.cache
 C:\Users\bibha\Documents\Code\PredatorSense\tools\WmiProbe\obj\Release\net8.0-windows\ref\WmiProbe.dll
+C:\Users\bibha\Documents\Code\PredatorSense\tools\WmiProbe\obj\Release\net8.0-windows\WmiProbe.sourcelink.json

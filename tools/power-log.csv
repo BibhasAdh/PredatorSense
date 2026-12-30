@@ -1,0 +1,7 @@
+﻿time,label,peak_w,sustained_w,max_cpu_c
+2026-12-20 03:34:22,after-reboot-baseline (no PredatorSense UI),57.6,44.9,
+2026-12-20 17:21:28,PredatorSense GPU Extreme,57.7,55.9,
+2026-12-20 17:26:45,PS Normal + our SetGamingMiscSetting(0x205),62.7,55.9,
+2026-12-20 17:30:03,our SetGamingMiscSetting(0x005),61.2,44.9,
+2026-12-20 17:36:53,our app v1.2.0 Turbo on,59.4,44.9,
+2026-12-20 17:42:51,our app v1.2.0 Turbo on (retest),59.8,44.9,

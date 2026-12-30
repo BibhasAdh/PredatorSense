@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("PredatorSense.Core.Tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2babeabbd657ea84e2960885f656372a6fa8553a")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+55c81002f4ce07519e3b90285d6a8c08574d9aee")]
 [assembly: System.Reflection.AssemblyProductAttribute("PredatorSense.Core.Tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PredatorSense.Core.Tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
